@@ -1,4 +1,4 @@
-const CACHE_NAME = 'back-calc-v1';
+const CACHE_NAME = 'back-calc-v3';
 const ASSETS = [
   '/back-calculation/',
   '/back-calculation/index.html',
