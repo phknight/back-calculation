@@ -49,7 +49,7 @@
       background: var(--primary); color: #fff; border-color: var(--primary);
       box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
     }
-    .container { padding: 10px 12px; max-width: 540px; margin: 0 auto; }
+    .container { padding: 10px 12px; max-width: 580px; margin: 0 auto; }
     .panel { display: none; }
     .panel.active { display: block; }
     .card {
@@ -59,6 +59,7 @@
     .card-title {
       font-size: 1.02rem; font-weight: 700; color: var(--primary);
       margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
     }
     .radio-group {
       display: flex; gap: 8px; margin-bottom: 12px; background: #f8fafc;
@@ -82,6 +83,16 @@
     .btn { border: none; border-radius: 10px; padding: 13px; font-size: 0.96rem; font-weight: 700; cursor: pointer; }
     .btn-calc { background: var(--primary-light); color: #fff; }
     .btn-reset { background: #e2e8f0; color: #334155; }
+    .btn-sm {
+      padding: 6px 9px; font-size: 0.78rem; border-radius: 7px;
+      border: 1px solid var(--primary-light); background: var(--accent-bg);
+      color: var(--primary); font-weight: 700; cursor: pointer;
+    }
+    .btn-sm-danger {
+      padding: 6px 9px; font-size: 0.78rem; border-radius: 7px;
+      border: 1px solid #fecaca; background: #fef2f2;
+      color: #b91c1c; font-weight: 700; cursor: pointer;
+    }
     .result-box {
       margin-top: 14px; background: var(--accent-bg); border: 1.5px solid #bfdbfe;
       border-radius: 10px; padding: 12px 14px; display: none;
@@ -106,6 +117,25 @@
       display: inline-block; background: #dcfce7; color: #166534;
       font-size: 0.75rem; padding: 2px 6px; border-radius: 5px; font-weight: 700;
     }
+    .log-wrap { overflow-x: auto; margin-top: 8px; }
+    .log-table {
+      width: 100%; border-collapse: collapse; font-size: 0.76rem;
+      background: #fff; white-space: nowrap;
+    }
+    .log-table th, .log-table td {
+      border: 1px solid #cbd5e1; padding: 6px 5px; text-align: center;
+    }
+    .log-table th { background: #e2e8f0; color: #1e293b; font-weight: 700; }
+    .log-table td.wb-col { color: #b91c1c; font-weight: 800; background: #fff1f2; }
+    .del-row-btn {
+      background: none; border: none; color: #94a3b8; font-weight: 700; cursor: pointer; padding: 2px 5px;
+    }
+    body.capture-mode header,
+    body.capture-mode .tabs,
+    body.capture-mode #gs-input-card,
+    body.capture-mode .no-capture { display: none !important; }
+    body.capture-mode { background: #fff; padding: 8px; }
+    body.capture-mode .card { box-shadow: none; border: 1px solid #94a3b8; padding: 10px; }
   </style>
 </head>
 <body>
@@ -181,7 +211,7 @@
   </div>
 
   <div class="panel" id="panel-2">
-    <div class="card">
+    <div class="card" id="gs-input-card">
       <div class="card-title">3. 흙입자 비중 (Gs) 역산</div>
       <div class="grid-2">
         <div class="field">
@@ -212,10 +242,24 @@
       </label>
 
       <div class="btn-row">
-        <button class="btn btn-calc" onclick="calcGs()">비중 역산하기</button>
+        <button class="btn btn-calc" onclick="calcGs()">비중 역산 및 표에 추가</button>
         <button class="btn btn-reset" onclick="resetTab(2)">초기화</button>
       </div>
       <div class="result-box" id="res-2"></div>
+    </div>
+
+    <div class="card" id="gs-log-card">
+      <div class="card-title">
+        <span>📋 비중 역산 누적표 (<span id="log-count">0</span>건)</span>
+        <div style="display:flex; gap:5px;">
+          <button class="btn-sm" id="capture-btn" onclick="toggleCaptureMode()">🖼️ 캡처용 전체표</button>
+          <button class="btn-sm-danger no-capture" onclick="clearGsLogs()">전체삭제</button>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:#64748b; margin-bottom:6px;" class="no-capture">
+        * 계산할 때마다 비중병 번호순으로 자동 정렬·누적됩니다.
+      </div>
+      <div class="log-wrap" id="gs-log-wrap"></div>
     </div>
   </div>
 </div>
@@ -320,7 +364,6 @@
     19: { wp: 40.378, t0: 21.0, wa0: 136.531 },
     20: { wp: 35.419, t0: 21.0, wa0: 134.445 }
   };
-
   const WATER_DENSITY_TABLE = [
     {t: 10, d: 0.99970}, {t: 11, d: 0.99961}, {t: 12, d: 0.99950}, {t: 13, d: 0.99938}, {t: 14, d: 0.99924},
     {t: 15, d: 0.99910}, {t: 16, d: 0.99894}, {t: 17, d: 0.99877}, {t: 18, d: 0.99860}, {t: 19, d: 0.99841},
@@ -329,6 +372,8 @@
     {t: 30, d: 0.99565}, {t: 31, d: 0.99534}, {t: 32, d: 0.99503}, {t: 33, d: 0.99470}, {t: 34, d: 0.99437},
     {t: 35, d: 0.99403}
   ];
+
+  const GS_LOG_KEY = 'soil_backcalc_gs_logs_v1';
 
   function getWaterDensity(temp) {
     if (temp <= 10) return 0.99970;
@@ -355,7 +400,78 @@
     const id = document.getElementById('pyc_select').value;
     const item = PYCNOMETERS[id];
     const statusBar = document.getElementById('pyc_status_bar');
-    statusBar.innerHTML = `<span class="badge-ok">검정완료</span> <b>${id}번</b> | 병+스토퍼: <b>${item.wp.toFixed(3)}g</b> | 병+물(${item.t0}℃): <b>${item.wa0.toFixed(3)}g</b>`;
+    statusBar.innerHTML = `<span class="badge-ok">검정완료</span> <b>${id}번</b> | 병+스토퍼(Wp): <b>${item.wp.toFixed(3)}g</b> | 병+물(${item.t0}℃): <b>${item.wa0.toFixed(3)}g</b>`;
+  }
+
+  function loadGsLogs() {
+    try { return JSON.parse(localStorage.getItem(GS_LOG_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+
+  function renderGsLogs() {
+    const logs = loadGsLogs();
+    const keys = Object.keys(logs).map(Number).sort((a, b) => a - b);
+    document.getElementById('log-count').textContent = keys.length;
+    const wrap = document.getElementById('gs-log-wrap');
+
+    if (keys.length === 0) {
+      wrap.innerHTML = `<div style="text-align:center; color:#94a3b8; font-size:0.84rem; padding:16px 0;">아직 계산된 누적 데이터가 없습니다.</div>`;
+      return;
+    }
+
+    let rows = keys.map((k) => {
+      const r = logs[k];
+      return `<tr>
+        <td><b>${k}번</b></td>
+        <td>${r.temp}℃</td>
+        <td>${r.wp}</td>
+        <td>${r.wsp}</td>
+        <td>${r.ws}</td>
+        <td>${r.wa}</td>
+        <td class="wb-col">${r.wb}</td>
+        <td>${r.k}</td>
+        <td><b>${r.gs}</b></td>
+        <td class="no-capture"><button class="del-row-btn" onclick="deleteGsLog(${k})">✕</button></td>
+      </tr>`;
+    }).join('');
+
+    wrap.innerHTML = `
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>번호</th>
+            <th>온도</th>
+            <th>Wp(병)</th>
+            <th>Wsp(흙+병)</th>
+            <th>Ws(흙)</th>
+            <th>Wa(물+병)</th>
+            <th>Wb(흙+물+병)</th>
+            <th>K</th>
+            <th>비중Gs</th>
+            <th class="no-capture">삭제</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  }
+
+  function deleteGsLog(id) {
+    const logs = loadGsLogs();
+    delete logs[id];
+    localStorage.setItem(GS_LOG_KEY, JSON.stringify(logs));
+    renderGsLogs();
+  }
+
+  function clearGsLogs() {
+    if (!confirm('누적된 비중 역산 표를 모두 지우시겠습니까?')) return;
+    localStorage.removeItem(GS_LOG_KEY);
+    renderGsLogs();
+  }
+
+  function toggleCaptureMode() {
+    const isCap = document.body.classList.toggle('capture-mode');
+    const btn = document.getElementById('capture-btn');
+    btn.textContent = isCap ? '↩️ 입력화면 복귀' : '🖼️ 캡처용 전체표';
   }
 
   function calcGs() {
@@ -397,11 +513,25 @@
     const denom = ws + waT - wb;
     const checkGs = denom > 0 ? (ws / denom) * K : 0;
 
+    const logs = loadGsLogs();
+    logs[id] = {
+      temp: temp.toFixed(1),
+      wp: wp.toFixed(3),
+      wsp: wsp.toFixed(3),
+      ws: ws.toFixed(3),
+      wa: waT.toFixed(3),
+      wb: wb.toFixed(3),
+      k: K.toFixed(4),
+      gs: checkGs.toFixed(3)
+    };
+    localStorage.setItem(GS_LOG_KEY, JSON.stringify(logs));
+    renderGsLogs();
+
     const resBox = document.getElementById('res-2');
     resBox.innerHTML = `
       <div class="res-main">흙+물+비중병 (Wb): ${wb.toFixed(3)} g</div>
       <div style="font-size:0.82rem; color:#0f766e; font-weight:700; margin-bottom:6px;">
-        📋 CSI 입력용 산출 데이터 (${id}번 비중병 / ${temp.toFixed(1)}℃)
+        ✅ 하단 누적표에 ${id}번 데이터가 자동 저장되었습니다.
       </div>
       <table class="csi-table">
         <tr><th>① 빈 비중병 무게 (Wp)</th><td>${wp.toFixed(3)} g</td></tr>
@@ -425,6 +555,7 @@
 
   window.addEventListener('DOMContentLoaded', () => {
     initPycSelect();
+    renderGsLogs();
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/back-calculation/sw.js', { scope: '/back-calculation/' });
     }
