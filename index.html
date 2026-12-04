@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>토질 역산기</title>
+  <link rel="manifest" href="/back-calculation/manifest.json" />
+  <link rel="icon" type="image/png" href="/back-calculation/icon.png" />
+  <link rel="apple-touch-icon" href="/back-calculation/icon.png" />
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --accent-bg: #eff6ff;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Malgun Gothic", "맑은 고딕", sans-serif;
+      background-color: var(--bg); color: var(--text);
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      color: #fff;
+      padding: calc(14px + env(safe-area-inset-top)) 16px 14px;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+    header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+      padding: 10px 12px 4px; background: var(--bg);
+      position: sticky; top: calc(48px + env(safe-area-inset-top)); z-index: 90;
+    }
+    .tab-btn {
+      border: 1.5px solid var(--border); background: #fff; color: var(--muted);
+      padding: 10px 4px; border-radius: 10px; font-size: 0.92rem; font-weight: 700; cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--primary); color: #fff; border-color: var(--primary);
+      box-shadow: 0 2px 6px rgba(30, 58, 138, 0.25);
+    }
+    .container { padding: 10px 12px; max-width: 540px; margin: 0 auto; }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .card {
+      background: var(--card); border-radius: 14px; padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 12px;
+    }
+    .card-title {
+      font-size: 1.02rem; font-weight: 700; color: var(--primary);
+      margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .radio-group {
+      display: flex; gap: 8px; margin-bottom: 12px; background: #f8fafc;
+      padding: 6px; border-radius: 8px; border: 1px solid #e2e8f0;
+    }
+    .radio-group label { flex: 1; text-align: center; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+    .radio-group input[type="radio"] { display: none; }
+    .radio-group input[type="radio"]:checked + span {
+      display: block; background: var(--primary-light); color: #fff; padding: 6px 4px; border-radius: 6px;
+    }
+    .radio-group span { display: block; padding: 6px 4px; color: var(--muted); }
+    .field { margin-bottom: 11px; }
+    .field label { display: block; font-size: 0.86rem; font-weight: 600; color: #334155; margin-bottom: 4px; }
+    .field input, .field select {
+      width: 100%; padding: 11px 12px; font-size: 1rem;
+      border: 1.5px solid var(--border); border-radius: 9px; background: #fff; color: var(--text); outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--primary-light); background: #f8fafc; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+    .btn-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 14px; }
+    .btn { border: none; border-radius: 10px; padding: 13px; font-size: 0.96rem; font-weight: 700; cursor: pointer; }
+    .btn-calc { background: var(--primary-light); color: #fff; }
+    .btn-reset { background: #e2e8f0; color: #334155; }
+    .btn-save { background: #0f766e; color: #fff; width: 100%; padding: 10px; font-size: 0.9rem; margin-top: 4px; }
+    .btn-sm {
+      padding: 7px 10px; font-size: 0.8rem; border-radius: 7px;
+      border: 1px solid var(--primary-light); background: var(--accent-bg);
+      color: var(--primary); font-weight: 700; cursor: pointer;
+    }
+    .result-box {
+      margin-top: 14px; background: var(--accent-bg); border: 1.5px solid #bfdbfe;
+      border-radius: 10px; padding: 12px 14px; display: none;
+    }
+    .result-box.show { display: block; }
+    .res-main { font-size: 1.12rem; font-weight: 800; color: var(--primary); margin-bottom: 6px; }
+    .res-sub { font-size: 0.86rem; color: #1e293b; line-height: 1.55; }
+    .csi-table {
+      width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem;
+      background: #fff; border-radius: 8px; overflow: hidden;
+    }
+    .csi-table th, .csi-table td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .csi-table th { background: #f8fafc; color: #475569; width: 56%; }
+    .csi-table td { font-weight: 700; text-align: right; color: #0f172a; }
+    .highlight-val { color: #b91c1c !important; font-size: 0.98rem; }
+    .pyc-setup {
+      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px;
+      padding: 10px; margin-bottom: 12px; display: none;
+    }
+    .pyc-setup.open { display: block; }
+    .status-bar {
+      font-size: 0.82rem; background: #f8fafc; padding: 8px 10px;
+      border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 10px; color: #334155;
+    }
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #334155; margin-top: 6px; cursor: pointer; }
+    .badge-ok {
+      display: inline-block; background: #dcfce7; color: #166534;
+      font-size: 0.75rem; padding: 2px 6px; border-radius: 5px; font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>🔄 토질 시험 역산 계산기</h1>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab(0)">1. 함수비 역산</button>
+  <button class="tab-btn" onclick="switchTab(1)">2. 액성한계 역산</button>
+  <button class="tab-btn" onclick="switchTab(2)">3. 비중 역산</button>
+</div>
+
+<div class="container">
+  <div class="panel active" id="panel-0">
+    <div class="card">
+      <div class="card-title">1. 함수비 (w) 무게 역산</div>
+      <div class="radio-group">
+        <label>
+          <input type="radio" name="wMode" value="toWet" checked onchange="toggleWMode()" />
+          <span>건조토(Dw) → 습윤토(Ww)</span>
+        </label>
+        <label>
+          <input type="radio" name="wMode" value="toDry" onchange="toggleWMode()" />
+          <span>습윤토(Ww) → 건조토(Dw)</span>
+        </label>
+      </div>
+      <div class="field">
+        <label>1) 용기 무게 Tw (g)</label>
+        <input type="number" id="w_tw" step="0.01" inputmode="decimal" placeholder="예: 15.20" />
+      </div>
+      <div class="field">
+        <label id="w_base_label">2) 용기 + 건조토 무게 Dw (g)</label>
+        <input type="number" id="w_base" step="0.01" inputmode="decimal" placeholder="예: 65.40" />
+      </div>
+      <div class="field">
+        <label>3) 목표 함수비 w (%)</label>
+        <input type="number" id="w_target" step="0.01" inputmode="decimal" placeholder="예: 18.5" />
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-calc" onclick="calcWater()">역산 계산하기</button>
+        <button class="btn btn-reset" onclick="resetTab(0)">초기화</button>
+      </div>
+      <div class="result-box" id="res-0"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-1">
+    <div class="card">
+      <div class="card-title">2. 액성한계 (LL) 무게 역산 (일점법)</div>
+      <div class="field">
+        <label>1) 용기 무게 Tw (g)</label>
+        <input type="number" id="ll_tw" step="0.01" inputmode="decimal" placeholder="예: 12.50" />
+      </div>
+      <div class="field">
+        <label>2) 용기 + 건조토 무게 Dw (g)</label>
+        <input type="number" id="ll_dw" step="0.01" inputmode="decimal" placeholder="예: 28.40" />
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>3) 타격횟수 N (회)</label>
+          <input type="number" id="ll_n" step="1" inputmode="numeric" placeholder="예: 23" />
+        </div>
+        <div class="field">
+          <label>4) 목표 액성한계 LL (%)</label>
+          <input type="number" id="ll_target" step="0.1" inputmode="decimal" placeholder="예: 38.5" />
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-calc" onclick="calcLL()">역산 계산하기</button>
+        <button class="btn btn-reset" onclick="resetTab(1)">초기화</button>
+      </div>
+      <div class="result-box" id="res-1"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="panel-2">
+    <div class="card">
+      <div class="card-title">
+        <span>3. 흙입자 비중 (Gs) 역산</span>
+        <button class="btn-sm" onclick="togglePycSetup()">⚙️ 비중병 검정값 관리</button>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label>비중병 선택 (No.1~20)</label>
+          <select id="pyc_select" onchange="onSelectPyc()"></select>
+        </div>
+        <div class="field">
+          <label>시험 온도 T (℃)</label>
+          <input type="number" id="gs_temp" step="0.1" inputmode="decimal" value="20.0" />
+        </div>
+      </div>
+      <div class="status-bar" id="pyc_status_bar"></div>
+
+      <div class="pyc-setup" id="pyc_setup_box">
+        <div style="font-size:0.83rem; font-weight:700; color:#1e3a8a; margin-bottom:8px;">
+          📌 선택한 비중병 기준 검정 데이터 (1회 저장 후 영구 보관)
+        </div>
+        <div class="grid-3">
+          <div class="field">
+            <label>빈 비중병 Wp(g)</label>
+            <input type="number" id="set_wp" step="0.001" inputmode="decimal" placeholder="45.120" />
+          </div>
+          <div class="field">
+            <label>검정온도 T0(℃)</label>
+            <input type="number" id="set_t0" step="0.1" inputmode="decimal" value="20.0" />
+          </div>
+          <div class="field">
+            <label>물+비중병 Wa0(g)</label>
+            <input type="number" id="set_wa0" step="0.001" inputmode="decimal" placeholder="145.230" />
+          </div>
+        </div>
+        <button class="btn btn-save" onclick="savePycSlot()">현재 비중병 검정 데이터 저장</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label>흙 + 비중병 무게 Wsp (g)</label>
+          <input type="number" id="gs_wsp" step="0.001" inputmode="decimal" placeholder="예: 63.240" />
+        </div>
+        <div class="field">
+          <label>목표 비중 Gs</label>
+          <input type="number" id="gs_target" step="0.001" inputmode="decimal" placeholder="예: 2.650" />
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="gs_micro_var" checked />
+        <span>실측 미세편차(±0.003g) 자연 반영 (CSI 오차 자동보정)</span>
+      </label>
+
+      <div class="btn-row">
+        <button class="btn btn-calc" onclick="calcGs()">비중 역산하기</button>
+        <button class="btn btn-reset" onclick="resetTab(2)">초기화</button>
+      </div>
+
+      <div class="result-box" id="res-2"></div>
+    </div>
+  </div>
+</div>
+<script>
+  function switchTab(idx) {
+    document.querySelectorAll('.tab-btn').forEach((btn, i) => btn.classList.toggle('active', i === idx));
+    document.querySelectorAll('.panel').forEach((panel, i) => panel.classList.toggle('active', i === idx));
+  }
+
+  function toggleWMode() {
+    const mode = document.querySelector('input[name="wMode"]:checked').value;
+    const label = document.getElementById('w_base_label');
+    const input = document.getElementById('w_base');
+    if (mode === 'toWet') {
+      label.textContent = '2) 용기 + 건조토 무게 Dw (g)';
+      input.placeholder = '예: 65.40';
+    } else {
+      label.textContent = '2) 용기 + 습윤토 무게 Ww (g)';
+      input.placeholder = '예: 74.68';
+    }
+    document.getElementById('res-0').classList.remove('show');
+  }
+
+  function calcWater() {
+    const mode = document.querySelector('input[name="wMode"]:checked').value;
+    const tw = parseFloat(document.getElementById('w_tw').value);
+    const base = parseFloat(document.getElementById('w_base').value);
+    const w = parseFloat(document.getElementById('w_target').value);
+
+    if (isNaN(tw) || isNaN(base) || isNaN(w)) { alert('모든 값을 입력해 주세요.'); return; }
+    if (base <= tw) { alert('시료+용기 무게는 용기 무게(Tw)보다 커야 합니다.'); return; }
+
+    const resBox = document.getElementById('res-0');
+    if (mode === 'toWet') {
+      const ds = base - tw;
+      const ww = ds * (1 + w / 100) + tw;
+      const waterMass = ww - base;
+      resBox.innerHTML = `
+        <div class="res-main">필요한 용기+습윤토 (Ww): ${ww.toFixed(2)} g</div>
+        <div class="res-sub">
+          • 순수 건조토 무게 (Ds): ${ds.toFixed(2)} g<br>
+          • 포함된 수분 무게 (Mw): ${waterMass.toFixed(2)} g
+        </div>`;
+    } else {
+      const ws = base - tw;
+      const ds = ws / (1 + w / 100);
+      const dw = ds + tw;
+      const waterMass = base - dw;
+      resBox.innerHTML = `
+        <div class="res-main">필요한 용기+건조토 (Dw): ${dw.toFixed(2)} g</div>
+        <div class="res-sub">
+          • 순수 건조토 무게 (Ds): ${ds.toFixed(2)} g<br>
+          • 증발 수분 무게 (Mw): ${waterMass.toFixed(2)} g
+        </div>`;
+    }
+    resBox.classList.add('show');
+  }
+
+  function calcLL() {
+    const tw = parseFloat(document.getElementById('ll_tw').value);
+    const dw = parseFloat(document.getElementById('ll_dw').value);
+    const n = parseFloat(document.getElementById('ll_n').value);
+    const ll = parseFloat(document.getElementById('ll_target').value);
+
+    if (isNaN(tw) || isNaN(dw) || isNaN(n) || isNaN(ll)) { alert('모든 값을 입력해 주세요.'); return; }
+    if (dw <= tw || n <= 0) { alert('입력값을 다시 확인해 주세요. (Dw > Tw, N > 0)'); return; }
+
+    const w = ll / Math.pow(n / 25, 0.121);
+    const ds = dw - tw;
+    const ww = ds * (1 + w / 100) + tw;
+    const waterMass = ww - dw;
+
+    const resBox = document.getElementById('res-1');
+    resBox.innerHTML = `
+      <div class="res-main">필요한 용기+습윤토 (Ww): ${ww.toFixed(2)} g</div>
+      <div class="res-sub">
+        • 타격 ${n}회 시 역산 함수비 (w): <b>${w.toFixed(2)} %</b><br>
+        • 순수 건조토 무게 (Ds): ${ds.toFixed(2)} g / 수분: ${waterMass.toFixed(2)} g
+      </div>`;
+    resBox.classList.add('show');
+  }
+
+  const PYC_STORAGE_KEY = 'soil_backcalc_pycnometers_v1';
+  const PYC_COUNT = 20;
+  const WATER_DENSITY_TABLE = [
+    {t: 10, d: 0.99970}, {t: 11, d: 0.99961}, {t: 12, d: 0.99950}, {t: 13, d: 0.99938}, {t: 14, d: 0.99924},
+    {t: 15, d: 0.99910}, {t: 16, d: 0.99894}, {t: 17, d: 0.99877}, {t: 18, d: 0.99860}, {t: 19, d: 0.99841},
+    {t: 20, d: 0.99820}, {t: 21, d: 0.99799}, {t: 22, d: 0.99777}, {t: 23, d: 0.99754}, {t: 24, d: 0.99730},
+    {t: 25, d: 0.99704}, {t: 26, d: 0.99678}, {t: 27, d: 0.99651}, {t: 28, d: 0.99623}, {t: 29, d: 0.99594},
+    {t: 30, d: 0.99565}, {t: 31, d: 0.99534}, {t: 32, d: 0.99503}, {t: 33, d: 0.99470}, {t: 34, d: 0.99437},
+    {t: 35, d: 0.99403}
+  ];
+
+  function getWaterDensity(temp) {
+    if (temp <= 10) return 0.99970;
+    if (temp >= 35) return 0.99403;
+    const idx = Math.floor(temp) - 10;
+    const p1 = WATER_DENSITY_TABLE[idx];
+    const p2 = WATER_DENSITY_TABLE[idx + 1];
+    return p1.d + (p2.d - p1.d) * ((temp - p1.t) / (p2.t - p1.t));
+  }
+
+  function loadPycData() {
+    try { return JSON.parse(localStorage.getItem(PYC_STORAGE_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+
+  function initPycSelect() {
+    const select = document.getElementById('pyc_select');
+    const currentVal = select.value || '1';
+    const data = loadPycData();
+    select.innerHTML = '';
+    for (let i = 1; i <= PYC_COUNT; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      const item = data[i];
+      opt.textContent = item ? `No.${i} (등록됨: Wp ${Number(item.wp).toFixed(3)}g)` : `No.${i} (미등록)`;
+      select.appendChild(opt);
+    }
+    select.value = currentVal;
+    onSelectPyc();
+  }
+
+  function onSelectPyc() {
+    const id = document.getElementById('pyc_select').value;
+    const data = loadPycData();
+    const item = data[id];
+    const statusBar = document.getElementById('pyc_status_bar');
+    if (item) {
+      document.getElementById('set_wp').value = item.wp;
+      document.getElementById('set_t0').value = item.t0;
+      document.getElementById('set_wa0').value = item.wa0;
+      statusBar.innerHTML = `<span class="badge-ok">등록완료</span> <b>No.${id}</b> | 빈병 Wp: <b>${Number(item.wp).toFixed(3)}g</b> | 기준(${item.t0}℃) Wa0: <b>${Number(item.wa0).toFixed(3)}g</b>`;
+    } else {
+      document.getElementById('set_wp').value = '';
+      document.getElementById('set_t0').value = '20.0';
+      document.getElementById('set_wa0').value = '';
+      statusBar.innerHTML = `⚠️ <b>No.${id}</b> 검정값이 없습니다. 우측 상단 <b>[⚙️ 비중병 검정값 관리]</b>에서 1회 저장해 주세요.`;
+      document.getElementById('pyc_setup_box').classList.add('open');
+    }
+  }
+
+  function togglePycSetup() {
+    document.getElementById('pyc_setup_box').classList.toggle('open');
+  }
+
+  function savePycSlot() {
+    const id = document.getElementById('pyc_select').value;
+    const wp = parseFloat(document.getElementById('set_wp').value);
+    const t0 = parseFloat(document.getElementById('set_t0').value);
+    const wa0 = parseFloat(document.getElementById('set_wa0').value);
+
+    if (isNaN(wp) || isNaN(t0) || isNaN(wa0) || wa0 <= wp) {
+      alert('빈 비중병(Wp), 검정온도(T0), 물+비중병(Wa0) 값을 정확히 입력해 주세요. (Wa0 > Wp)');
+      return;
+    }
+
+    const data = loadPycData();
+    data[id] = { wp: Number(wp.toFixed(3)), t0: Number(t0.toFixed(1)), wa0: Number(wa0.toFixed(3)) };
+    localStorage.setItem(PYC_STORAGE_KEY, JSON.stringify(data));
+    initPycSelect();
+    document.getElementById('pyc_setup_box').classList.remove('open');
+    alert(`비중병 No.${id} 검정 데이터가 저장되었습니다.`);
+  }
+
+  function calcGs() {
+    const id = document.getElementById('pyc_select').value;
+    const data = loadPycData();
+    const item = data[id];
+    if (!item) {
+      alert(`먼저 비중병 No.${id}의 검정 데이터(Wp, T0, Wa0)를 입력 후 저장해 주세요.`);
+      document.getElementById('pyc_setup_box').classList.add('open');
+      return;
+    }
+
+    const temp = parseFloat(document.getElementById('gs_temp').value);
+    const wsp = parseFloat(document.getElementById('gs_wsp').value);
+    const targetGs = parseFloat(document.getElementById('gs_target').value);
+    const useMicroVar = document.getElementById('gs_micro_var').checked;
+
+    if (isNaN(temp) || isNaN(wsp) || isNaN(targetGs)) {
+      alert('시험 온도, 흙+비중병 무게(Wsp), 목표 비중(Gs)을 모두 입력해 주세요.');
+      return;
+    }
+
+    const wp = item.wp;
+    const t0 = item.t0;
+    const wa0 = item.wa0;
+    if (wsp <= wp) { alert(`흙+비중병 무게(${wsp}g)는 빈 비중병 무게(${wp.toFixed(3)}g)보다 커야 합니다.`); return; }
+
+    const rhoT = getWaterDensity(temp);
+    const rhoT0 = getWaterDensity(t0);
+    const rho20 = getWaterDensity(20.0);
+    const glassBeta = 0.00001;
+
+    const pureWaterAtT0 = wa0 - wp;
+    const pureWaterAtT = pureWaterAtT0 * (rhoT / rhoT0) * (1 + glassBeta * (temp - t0));
+
+    let microDelta = 0;
+    if (useMicroVar) {
+      const steps = [-0.003, -0.002, -0.001, 0, 0.001, 0.002, 0.003];
+      microDelta = steps[Math.floor(Math.random() * steps.length)];
+    }
+
+    const waT = Number((wp + pureWaterAtT + microDelta).toFixed(3));
+    const ws = Number((wsp - wp).toFixed(3));
+    const K = Number((rhoT / rho20).toFixed(4));
+    const wb = Number((ws + waT - (ws * K) / targetGs).toFixed(3));
+    const denom = ws + waT - wb;
+    const checkGs = denom > 0 ? (ws / denom) * K : 0;
+
+    const resBox = document.getElementById('res-2');
+    resBox.innerHTML = `
+      <div class="res-main">흙+물+비중병 (Wb): ${wb.toFixed(3)} g</div>
+      <div style="font-size:0.82rem; color:#0f766e; font-weight:700; margin-bottom:6px;">
+        📋 CSI 입력용 산출 데이터 (비중병 No.${id} / ${temp.toFixed(1)}℃)
+      </div>
+      <table class="csi-table">
+        <tr><th>① 빈 비중병 무게 (Wp)</th><td>${wp.toFixed(3)} g</td></tr>
+        <tr><th>② 물+비중병 무게 (Wa, ${temp.toFixed(1)}℃)</th><td>${waT.toFixed(3)} g</td></tr>
+        <tr><th>③ 건조시료 무게 (Ws)</th><td>${ws.toFixed(3)} g</td></tr>
+        <tr><th>④ 흙+물+비중병 무게 (Wb)</th><td class="highlight-val">${wb.toFixed(3)} g</td></tr>
+        <tr><th>⑤ 온도보정계수 (K)</th><td>${K.toFixed(4)}</td></tr>
+        <tr><th>✅ CSI 전산 검산 비중 (Gs)</th><td style="color:#1e3a8a;">${checkGs.toFixed(3)}</td></tr>
+      </table>`;
+    resBox.classList.add('show');
+  }
+
+  function resetTab(idx) {
+    const panel = document.getElementById(`panel-${idx}`);
+    panel.querySelectorAll('input[type="number"]').forEach((inp) => {
+      if (inp.id === 'gs_temp' || inp.id === 'set_t0') inp.value = '20.0';
+      else if (!inp.id.startsWith('set_')) inp.value = '';
+    });
+    document.getElementById(`res-${idx}`).classList.remove('show');
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    initPycSelect();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/back-calculation/sw.js', { scope: '/back-calculation/' });
+    }
+  });
+</script>
+</body>
+</html>
