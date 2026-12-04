@@ -59,7 +59,6 @@
     .card-title {
       font-size: 1.02rem; font-weight: 700; color: var(--primary);
       margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid #e2e8f0;
-      display: flex; justify-content: space-between; align-items: center;
     }
     .radio-group {
       display: flex; gap: 8px; margin-bottom: 12px; background: #f8fafc;
@@ -79,17 +78,10 @@
     }
     .field input:focus, .field select:focus { border-color: var(--primary-light); background: #f8fafc; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
     .btn-row { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 14px; }
     .btn { border: none; border-radius: 10px; padding: 13px; font-size: 0.96rem; font-weight: 700; cursor: pointer; }
     .btn-calc { background: var(--primary-light); color: #fff; }
     .btn-reset { background: #e2e8f0; color: #334155; }
-    .btn-save { background: #0f766e; color: #fff; width: 100%; padding: 10px; font-size: 0.9rem; margin-top: 4px; }
-    .btn-sm {
-      padding: 6px 10px; font-size: 0.78rem; border-radius: 7px;
-      border: 1px solid var(--primary-light); background: var(--accent-bg);
-      color: var(--primary); font-weight: 700; cursor: pointer;
-    }
     .result-box {
       margin-top: 14px; background: var(--accent-bg); border: 1.5px solid #bfdbfe;
       border-radius: 10px; padding: 12px 14px; display: none;
@@ -105,14 +97,9 @@
     .csi-table th { background: #f8fafc; color: #475569; width: 56%; }
     .csi-table td { font-weight: 700; text-align: right; color: #0f172a; }
     .highlight-val { color: #b91c1c !important; font-size: 0.98rem; }
-    .pyc-setup {
-      background: #f8fafc; border: 1px dashed #94a3b8; border-radius: 10px;
-      padding: 10px; margin-bottom: 12px; display: none;
-    }
-    .pyc-setup.open { display: block; }
     .status-bar {
       font-size: 0.82rem; background: #f8fafc; padding: 8px 10px;
-      border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 10px; color: #334155;
+      border-radius: 8px; border: 1px solid #e2e8f0; margin-bottom: 12px; color: #334155;
     }
     .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #334155; margin-top: 6px; cursor: pointer; }
     .badge-ok {
@@ -195,10 +182,7 @@
 
   <div class="panel" id="panel-2">
     <div class="card">
-      <div class="card-title">
-        <span>3. 흙입자 비중 (Gs) 역산</span>
-        <button class="btn-sm" onclick="togglePycSetup()">⚙️ 검정값 수정</button>
-      </div>
+      <div class="card-title">3. 흙입자 비중 (Gs) 역산</div>
       <div class="grid-2">
         <div class="field">
           <label>비중병 선택 (1~20번)</label>
@@ -210,27 +194,6 @@
         </div>
       </div>
       <div class="status-bar" id="pyc_status_bar"></div>
-
-      <div class="pyc-setup" id="pyc_setup_box">
-        <div style="font-size:0.82rem; font-weight:700; color:#1e3a8a; margin-bottom:8px;">
-          📌 선택한 비중병 검정 데이터 개별 수정
-        </div>
-        <div class="grid-3">
-          <div class="field">
-            <label>병+스토퍼 Wp(g)</label>
-            <input type="number" id="set_wp" step="0.001" inputmode="decimal" />
-          </div>
-          <div class="field">
-            <label>검정온도 T0(℃)</label>
-            <input type="number" id="set_t0" step="0.1" inputmode="decimal" />
-          </div>
-          <div class="field">
-            <label>병+물 Wa0(g)</label>
-            <input type="number" id="set_wa0" step="0.001" inputmode="decimal" />
-          </div>
-        </div>
-        <button class="btn btn-save" onclick="savePycSlot()">수정된 검정 데이터 저장</button>
-      </div>
 
       <div class="grid-2">
         <div class="field">
@@ -335,7 +298,7 @@
     resBox.classList.add('show');
   }
 
-  const DEFAULT_PYCNOMETERS = {
+  const PYCNOMETERS = {
     1:  { wp: 46.639, t0: 21.0, wa0: 147.716 },
     2:  { wp: 36.197, t0: 21.0, wa0: 135.155 },
     3:  { wp: 40.917, t0: 21.0, wa0: 141.649 },
@@ -357,7 +320,7 @@
     19: { wp: 40.378, t0: 21.0, wa0: 136.531 },
     20: { wp: 35.419, t0: 21.0, wa0: 134.445 }
   };
-  const PYC_STORAGE_KEY = 'soil_backcalc_pycnometers_v2';
+
   const WATER_DENSITY_TABLE = [
     {t: 10, d: 0.99970}, {t: 11, d: 0.99961}, {t: 12, d: 0.99950}, {t: 13, d: 0.99938}, {t: 14, d: 0.99924},
     {t: 15, d: 0.99910}, {t: 16, d: 0.99894}, {t: 17, d: 0.99877}, {t: 18, d: 0.99860}, {t: 19, d: 0.99841},
@@ -376,66 +339,28 @@
     return p1.d + (p2.d - p1.d) * ((temp - p1.t) / (p2.t - p1.t));
   }
 
-  function loadPycData() {
-    let custom = {};
-    try { custom = JSON.parse(localStorage.getItem(PYC_STORAGE_KEY)) || {}; }
-    catch (e) { custom = {}; }
-    return Object.assign({}, DEFAULT_PYCNOMETERS, custom);
-  }
-
   function initPycSelect() {
     const select = document.getElementById('pyc_select');
-    const currentVal = select.value || '1';
-    const data = loadPycData();
     select.innerHTML = '';
     for (let i = 1; i <= 20; i++) {
       const opt = document.createElement('option');
       opt.value = String(i);
-      const item = data[i];
-      opt.textContent = `${i}번 (Wp: ${Number(item.wp).toFixed(3)}g)`;
+      opt.textContent = `${i}번 (Wp: ${PYCNOMETERS[i].wp.toFixed(3)}g)`;
       select.appendChild(opt);
     }
-    select.value = currentVal;
     onSelectPyc();
   }
 
   function onSelectPyc() {
     const id = document.getElementById('pyc_select').value;
-    const data = loadPycData();
-    const item = data[id];
+    const item = PYCNOMETERS[id];
     const statusBar = document.getElementById('pyc_status_bar');
-    document.getElementById('set_wp').value = item.wp;
-    document.getElementById('set_t0').value = item.t0;
-    document.getElementById('set_wa0').value = item.wa0;
-    statusBar.innerHTML = `<span class="badge-ok">검정완료</span> <b>${id}번</b> | 병+스토퍼: <b>${Number(item.wp).toFixed(3)}g</b> | 병+물(${item.t0}℃): <b>${Number(item.wa0).toFixed(3)}g</b>`;
-  }
-
-  function togglePycSetup() {
-    document.getElementById('pyc_setup_box').classList.toggle('open');
-  }
-
-  function savePycSlot() {
-    const id = document.getElementById('pyc_select').value;
-    const wp = parseFloat(document.getElementById('set_wp').value);
-    const t0 = parseFloat(document.getElementById('set_t0').value);
-    const wa0 = parseFloat(document.getElementById('set_wa0').value);
-    if (isNaN(wp) || isNaN(t0) || isNaN(wa0) || wa0 <= wp) {
-      alert('입력값을 확인해 주세요. (병+물 > 병+스토퍼)');
-      return;
-    }
-    let custom = {};
-    try { custom = JSON.parse(localStorage.getItem(PYC_STORAGE_KEY)) || {}; } catch (e) {}
-    custom[id] = { wp: Number(wp.toFixed(3)), t0: Number(t0.toFixed(1)), wa0: Number(wa0.toFixed(3)) };
-    localStorage.setItem(PYC_STORAGE_KEY, JSON.stringify(custom));
-    initPycSelect();
-    document.getElementById('pyc_setup_box').classList.remove('open');
-    alert(`${id}번 비중병 데이터가 수정 저장되었습니다.`);
+    statusBar.innerHTML = `<span class="badge-ok">검정완료</span> <b>${id}번</b> | 병+스토퍼: <b>${item.wp.toFixed(3)}g</b> | 병+물(${item.t0}℃): <b>${item.wa0.toFixed(3)}g</b>`;
   }
 
   function calcGs() {
     const id = document.getElementById('pyc_select').value;
-    const data = loadPycData();
-    const item = data[id];
+    const item = PYCNOMETERS[id];
     const temp = parseFloat(document.getElementById('gs_temp').value);
     const wsp = parseFloat(document.getElementById('gs_wsp').value);
     const targetGs = parseFloat(document.getElementById('gs_target').value);
@@ -493,7 +418,7 @@
     const panel = document.getElementById(`panel-${idx}`);
     panel.querySelectorAll('input[type="number"]').forEach((inp) => {
       if (inp.id === 'gs_temp') inp.value = '21.0';
-      else if (!inp.id.startsWith('set_')) inp.value = '';
+      else inp.value = '';
     });
     document.getElementById(`res-${idx}`).classList.remove('show');
   }
