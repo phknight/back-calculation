@@ -1,0 +1,20 @@
+{
+  "id": "/back-calculation/",
+  "name": "토질 역산기",
+  "short_name": "토질 역산기",
+  "description": "토질 시험 함수비·액성한계·비중(CSI 대응) 역산 계산기",
+  "start_url": "/back-calculation/index.html",
+  "scope": "/back-calculation/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f1f5f9",
+  "theme_color": "#1e3a8a",
+  "icons": [
+    {
+      "src": "/back-calculation/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
